@@ -1,0 +1,1061 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Evaluador MCA — Brava</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&family=Archivo+Narrow:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --verde:#00C46B; --verde-hover:#00B060; --profundo:#072A1C; --tinta:#0E1A17;
+  --papel:#EDF2F7; --blanco:#FFF; --linea:#D7E0E8; --gris:#6B7C86;
+  --mente:#12315B; --miedo:#E01B24; --money:#00A85C; --alerta:#E8590C;
+  --azul:#1B6CA8;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:'Archivo',system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;
+  background:var(--papel);color:var(--tinta);line-height:1.45;padding:0 0 118px}
+.wrap{max-width:960px;margin:0 auto;padding:0 20px}
+
+header{background:var(--profundo);color:#fff;padding:22px 0 0}
+.head-row{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.logo{font-family:'Archivo Narrow','Archivo',sans-serif;font-weight:700;font-size:13px;
+  letter-spacing:.22em;text-transform:uppercase;color:var(--verde)}
+h1{font-size:20px;font-weight:800;letter-spacing:-.02em}
+.head-sub{font-size:13px;color:#8FB0A2;margin-top:2px}
+.head-meta{margin-left:auto;font-size:13px;color:#8FB0A2;text-align:right}
+.head-meta strong{color:#fff;display:block;font-weight:700;font-size:14px}
+
+/* navegación: cadena (secuencia) + pastillas (no secuencia) */
+.nav{display:flex;align-items:center;gap:10px;margin-top:20px;overflow-x:auto;padding-bottom:3px}
+.cadena{display:flex;gap:3px;flex:0 0 auto}
+.chev{flex:0 0 auto;min-width:84px;border:0;cursor:pointer;background:rgba(255,255,255,.08);
+  color:rgba(255,255,255,.55);padding:10px 15px 10px 21px;text-align:left;font-family:inherit;
+  clip-path:polygon(0 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,0 100%,10px 50%);transition:.18s}
+.cadena .chev:first-child{clip-path:polygon(0 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,0 100%);padding-left:15px}
+.chev .n{display:block;font-family:'Archivo Narrow','Archivo',sans-serif;font-size:9.5px;letter-spacing:.14em;opacity:.75}
+.chev .t{display:block;font-size:10.5px;font-weight:700;letter-spacing:.02em;text-transform:uppercase;white-space:nowrap}
+.divisor{flex:0 0 auto;width:1px;height:34px;background:rgba(255,255,255,.2)}
+.pastillas{display:flex;gap:5px;flex:0 0 auto}
+.pill{flex:0 0 auto;border:1.5px solid rgba(255,255,255,.22);background:transparent;color:rgba(255,255,255,.6);
+  border-radius:99px;padding:8px 15px;cursor:pointer;font-family:inherit;font-size:10.5px;font-weight:700;
+  letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;transition:.18s}
+.chev:hover,.pill:hover{background:rgba(255,255,255,.16);color:#fff}
+.chev.activa{background:var(--verde);color:#04241A}
+.pill.activa{background:var(--verde);border-color:var(--verde);color:#04241A}
+.chev.lista{background:rgba(0,196,107,.28);color:#CFF5E4}
+.pill.lista{border-color:rgba(0,196,107,.6);color:#CFF5E4}
+.chev.na,.pill.na{opacity:.4}
+.chev:focus-visible,.pill:focus-visible{outline:2px solid #fff;outline-offset:-3px}
+
+main{padding-top:26px}
+.card{background:var(--blanco);border-radius:14px;padding:26px;box-shadow:0 1px 0 var(--linea),0 8px 24px rgba(7,42,28,.06)}
+.card + .card{margin-top:16px}
+.etapa-cab{display:flex;align-items:flex-start;gap:14px;padding-bottom:17px;border-bottom:2px solid var(--tinta);margin-bottom:19px;flex-wrap:wrap}
+.etapa-num{font-family:'Archivo Narrow','Archivo',sans-serif;font-weight:700;font-size:34px;line-height:.9;color:var(--verde);letter-spacing:-.03em}
+.etapa-num.banda{font-size:18px;letter-spacing:.1em;color:var(--alerta);padding-top:6px}
+.etapa-tit{font-size:23px;font-weight:900;letter-spacing:-.02em;text-transform:uppercase}
+.etapa-desc{font-size:13.5px;color:var(--gris);margin-top:3px;max-width:64ch}
+.cab-der{margin-left:auto;display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.etapa-peso{font-family:'Archivo Narrow','Archivo',sans-serif;font-size:11px;letter-spacing:.12em;
+  color:var(--gris);text-transform:uppercase;border:1.5px solid var(--linea);border-radius:99px;padding:5px 11px;white-space:nowrap}
+.btn-na{border:1.5px solid var(--linea);background:#fff;border-radius:99px;padding:6px 13px;cursor:pointer;
+  font-family:inherit;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--gris);transition:.14s}
+.btn-na:hover{border-color:var(--profundo);color:var(--tinta)}
+.btn-na.on{background:var(--tinta);border-color:var(--tinta);color:#fff}
+.aviso-na{background:#F4F8FA;border:1.5px dashed var(--linea);border-radius:11px;padding:22px;text-align:center;color:var(--gris);font-size:14.5px}
+
+.bloque-tit{font-family:'Archivo Narrow','Archivo',sans-serif;font-size:11.5px;font-weight:700;
+  letter-spacing:.16em;text-transform:uppercase;color:var(--gris);margin-bottom:10px}
+.item{display:flex;align-items:flex-start;gap:12px;padding:11px 12px;border-radius:9px;cursor:pointer;
+  transition:background .14s;border:1px solid transparent}
+.item:hover{background:#F4F8FA}
+.item.si{background:rgba(0,196,107,.08);border-color:rgba(0,196,107,.3)}
+.item input{position:absolute;opacity:0;width:0;height:0}
+.box{flex:0 0 auto;width:22px;height:22px;border-radius:6px;border:2px solid var(--linea);background:#fff;
+  margin-top:1px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#fff;transition:.14s}
+.item.si .box{background:var(--verde);border-color:var(--verde)}
+.item.si .box::after{content:"✓"}
+.item span.txt{font-size:14.5px}
+.item input:focus-visible + .box{outline:2px solid var(--verde);outline-offset:2px}
+
+/* tri-estado de presencia */
+.tri{display:flex;align-items:center;gap:13px;width:100%;padding:12px 14px;border-radius:10px;
+  border:1.5px solid var(--linea);background:#fff;cursor:pointer;font-family:inherit;text-align:left;
+  margin-bottom:8px;transition:.14s}
+.tri:hover{border-color:var(--profundo)}
+.tri .marca{flex:0 0 auto;width:24px;height:24px;border-radius:7px;border:2px solid var(--linea);
+  display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#fff;transition:.14s}
+.tri .lbl{flex:1;font-size:14.5px}
+.tri .estado{flex:0 0 auto;font-family:'Archivo Narrow','Archivo',sans-serif;font-size:10.5px;font-weight:700;
+  letter-spacing:.12em;text-transform:uppercase;color:var(--gris)}
+.tri[data-e="1"]{border-color:rgba(0,196,107,.45);background:rgba(0,196,107,.07)}
+.tri[data-e="1"] .marca{background:var(--verde);border-color:var(--verde)}
+.tri[data-e="1"] .marca::after{content:"✓"}
+.tri[data-e="1"] .estado{color:#00713E}
+.tri[data-e="2"]{border-color:var(--profundo);background:var(--profundo);color:#fff}
+.tri[data-e="2"] .marca{background:var(--verde);border-color:var(--verde);color:#04241A}
+.tri[data-e="2"] .marca::after{content:"★"}
+.tri[data-e="2"] .estado{color:var(--verde)}
+.tri:focus-visible{outline:2px solid var(--verde);outline-offset:2px}
+.leyenda{font-size:12.5px;color:var(--gris);margin-bottom:12px}
+.leyenda b{color:var(--tinta)}
+
+.rating{margin-top:20px;padding-top:19px;border-top:1px dashed var(--linea)}
+.rating-lab{font-size:14px;font-weight:600;margin-bottom:10px}
+.rating-lab em{font-style:normal;color:var(--gris);font-weight:400}
+.escala{display:flex;gap:8px;flex-wrap:wrap}
+.esc{flex:1 1 0;min-width:62px;border:2px solid var(--linea);background:#fff;border-radius:9px;
+  padding:10px 5px;cursor:pointer;font-family:inherit;text-align:center;transition:.14s}
+.esc b{display:block;font-size:19px;font-weight:800;line-height:1.1}
+.esc small{display:block;font-size:9.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--gris);margin-top:3px}
+.esc:hover{border-color:var(--profundo)}
+.esc.on{background:var(--profundo);border-color:var(--profundo);color:#fff}
+.esc.on small{color:#8FB0A2}
+.esc:focus-visible{outline:2px solid var(--verde);outline-offset:2px}
+
+.campos{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+label.f{display:block}
+.f-lab{font-family:'Archivo Narrow','Archivo',sans-serif;font-size:11.5px;font-weight:700;
+  letter-spacing:.14em;text-transform:uppercase;color:var(--gris);margin-bottom:6px}
+input[type=text],select,textarea{width:100%;font-family:inherit;font-size:15px;padding:11px 12px;
+  border:2px solid var(--linea);border-radius:9px;background:#fff;color:var(--tinta)}
+textarea{resize:vertical;min-height:78px;font-size:14px}
+input[type=text]:focus,select:focus,textarea:focus{outline:none;border-color:var(--verde)}
+
+.fuentes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.fuente{border:2px solid var(--linea);background:#fff;border-radius:10px;padding:14px 10px;cursor:pointer;
+  font-family:inherit;text-align:center;transition:.14s}
+.fuente b{display:block;font-size:17px;font-weight:800}
+.fuente small{display:block;font-size:11px;color:var(--gris);margin-top:3px;line-height:1.3}
+.fuente:hover{border-color:var(--profundo)}
+.fuente[data-k=mente].on{background:var(--mente);border-color:var(--mente);color:#fff}
+.fuente[data-k=miedo].on{background:var(--miedo);border-color:var(--miedo);color:#fff}
+.fuente[data-k=money].on{background:var(--money);border-color:var(--money);color:#fff}
+.fuente.on small{color:rgba(255,255,255,.75)}
+
+.veredicto{margin-top:22px;padding:20px;border-radius:11px;background:var(--profundo);color:#fff}
+.veredicto .bloque-tit{color:var(--verde)}
+.veredicto .f-lab{color:#8FB0A2}
+.veredicto select{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.2);color:#fff}
+.veredicto select option{color:var(--tinta)}
+.vd-row{display:flex;gap:9px;margin-top:4px;flex-wrap:wrap}
+.vd-btn{flex:1 1 130px;border:2px solid rgba(255,255,255,.25);background:transparent;color:#fff;border-radius:9px;
+  padding:12px 9px;cursor:pointer;font-family:inherit;font-size:13.5px;font-weight:700;transition:.14s}
+.vd-btn:hover{border-color:#fff}
+.vd-btn.on-si{background:var(--verde);border-color:var(--verde);color:#04241A}
+.vd-btn.on-med{background:var(--alerta);border-color:var(--alerta)}
+.vd-btn.on-no{background:var(--miedo);border-color:var(--miedo)}
+
+.barra{position:fixed;left:0;right:0;bottom:0;background:var(--blanco);border-top:1.5px solid var(--linea);
+  box-shadow:0 -6px 20px rgba(7,42,28,.07);z-index:20}
+.barra-in{max-width:960px;margin:0 auto;padding:11px 20px;display:flex;align-items:center;gap:13px}
+.marcadores{display:flex;align-items:center;gap:18px;margin-right:auto;flex-wrap:wrap}
+.mk{display:flex;align-items:baseline;gap:6px}
+.mk .num{font-family:'Archivo Narrow','Archivo',sans-serif;font-size:30px;font-weight:700;letter-spacing:-.03em;line-height:1}
+.mk .num.chico{font-size:20px}
+.mk .lab{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--gris)}
+.btn{border:0;border-radius:9px;padding:12px 20px;font-family:inherit;font-size:14.5px;font-weight:700;
+  cursor:pointer;transition:.14s;white-space:nowrap}
+.btn-p{background:var(--verde);color:#04241A}
+.btn-p:hover{background:var(--verde-hover)}
+.btn-s{background:transparent;color:var(--tinta);border:2px solid var(--linea)}
+.btn-s:hover{border-color:var(--profundo)}
+.btn-d{background:var(--profundo);color:#fff}
+.btn-d:hover{background:#0B3A26}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.btn:focus-visible{outline:2px solid var(--profundo);outline-offset:2px}
+
+/* resultado */
+.res-top{display:flex;gap:24px;align-items:center;flex-wrap:wrap}
+.puntaje{flex:0 0 auto;text-align:center;min-width:160px}
+.puntaje .n{font-family:'Archivo Narrow','Archivo',sans-serif;font-size:88px;font-weight:700;line-height:.82;letter-spacing:-.045em}
+.puntaje .de{font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--gris);margin-top:8px}
+.cobertura{font-size:11.5px;color:var(--gris);margin-top:5px}
+.res-vd{flex:1 1 280px;border-left:3px solid var(--linea);padding-left:22px}
+.cuadrante{display:inline-block;font-size:11.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;
+  padding:6px 12px;border-radius:6px;margin-bottom:11px}
+.res-vd h2{font-size:19px;font-weight:900;letter-spacing:-.01em;margin-bottom:7px}
+.res-vd p{font-size:15px;color:#37474F}
+.ejes{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-top:22px}
+.eje{border:2px solid var(--linea);border-radius:11px;padding:15px 17px}
+.eje .t{font-family:'Archivo Narrow','Archivo',sans-serif;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--gris)}
+.eje .v{font-family:'Archivo Narrow','Archivo',sans-serif;font-size:36px;font-weight:700;line-height:1;letter-spacing:-.03em;margin:4px 0 8px}
+.eje .riel{height:8px;background:var(--papel);border-radius:99px;overflow:hidden}
+.eje .relleno{height:100%;border-radius:99px}
+
+.desglose{margin-top:8px}
+.fila{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--linea)}
+.fila:last-child{border-bottom:0}
+.fila .et{flex:0 0 195px;font-size:13.5px;font-weight:700;text-transform:uppercase}
+.fila.sub .et{font-weight:500;text-transform:none;color:var(--gris);padding-left:12px}
+.riel{flex:1;height:9px;background:var(--papel);border-radius:99px;overflow:hidden}
+.relleno{height:100%;border-radius:99px}
+.fila .pts{flex:0 0 76px;text-align:right;font-family:'Archivo Narrow','Archivo',sans-serif;font-size:15px;font-weight:700}
+.fila .pts small{color:var(--gris);font-weight:600}
+.fila .pts.na{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--gris)}
+.sep-eje{font-family:'Archivo Narrow','Archivo',sans-serif;font-size:11px;letter-spacing:.18em;
+  text-transform:uppercase;color:var(--gris);padding:16px 0 4px;border-bottom:2px solid var(--tinta);margin-bottom:4px}
+
+.fb{border-left:4px solid;padding:15px 18px;border-radius:0 10px 10px 0;margin-bottom:11px;background:#F7FAFB}
+.fb h4{font-size:12px;font-weight:800;letter-spacing:.13em;text-transform:uppercase;margin-bottom:6px}
+.fb p{font-size:14.5px;color:#2B3A42}
+.fb.fuga{border-color:var(--miedo)}.fb.fuga h4{color:var(--miedo)}
+.fb.ajuste{border-color:var(--alerta)}.fb.ajuste h4{color:var(--alerta)}
+.fb.fuerte{border-color:var(--verde)}.fb.fuerte h4{color:#00713E}
+.fb.patron{border-color:var(--mente);background:#F2F6FB}.fb.patron h4{color:var(--mente)}
+
+.listas{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:6px}
+.lista-caja{border:2px solid var(--linea);border-radius:11px;padding:16px 18px}
+.lista-caja.ventaja{border-color:rgba(0,196,107,.5);background:rgba(0,196,107,.05)}
+.lista-caja h4{font-size:11.5px;font-weight:800;letter-spacing:.13em;text-transform:uppercase;margin-bottom:9px}
+.lista-caja.ventaja h4{color:#00713E}
+.lista-caja.mejora h4{color:var(--alerta)}
+.lista-caja ul{list-style:none}
+.lista-caja li{font-size:14px;padding:4px 0 4px 16px;position:relative}
+.lista-caja li::before{content:"—";position:absolute;left:0;color:var(--gris)}
+.lista-caja .vacio-min{font-size:13.5px;color:var(--gris)}
+
+.tarea{background:var(--profundo);color:#fff;border-radius:12px;padding:22px 24px;margin-top:16px}
+.tarea h3{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--verde);margin-bottom:11px}
+.tarea ol{padding-left:19px}
+.tarea li{font-size:15px;margin-bottom:9px}
+.tarea li::marker{color:var(--verde);font-weight:800}
+
+.hist-fila{display:flex;align-items:center;gap:12px;padding:11px 14px;border:1px solid var(--linea);
+  border-radius:9px;background:#fff;margin-bottom:8px;flex-wrap:wrap}
+.hist-fila b{flex:1 1 130px;font-size:14.5px}
+.hist-fila .cl{font-size:12.5px;color:var(--gris)}
+.hist-fila .sc{font-family:'Archivo Narrow','Archivo',sans-serif;font-size:20px;font-weight:700}
+.vacio{font-size:14px;color:var(--gris);padding:14px 0}
+.nota-inline{font-size:13px;color:var(--gris);margin-top:9px;line-height:1.5}
+.oculto{display:none !important}
+
+@media (max-width:700px){
+  .card{padding:20px 17px}
+  .etapa-tit{font-size:19px}
+  .puntaje .n{font-size:68px}
+  .fila .et{flex-basis:110px;font-size:12px}
+  .res-vd{border-left:0;border-top:3px solid var(--linea);padding-left:0;padding-top:18px}
+  .fuentes,.ejes,.listas{grid-template-columns:1fr}
+  .barra-in{gap:8px;padding:10px 14px}
+  .btn{padding:11px 14px;font-size:13.5px}
+  .marcadores{gap:12px}
+}
+@media print{
+  header,.barra,.no-print{display:none !important}
+  body{background:#fff;padding:0}
+  .card{box-shadow:none;border:1px solid var(--linea);break-inside:avoid}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none !important}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="head-row">
+      <div>
+        <div class="logo">Brava</div>
+        <h1>Evaluador MCA</h1>
+        <div class="head-sub">Modelo de Conversaciones Astutas · proceso y presencia</div>
+      </div>
+      <div class="head-meta" id="metaHead"></div>
+    </div>
+    <nav class="nav" id="nav" aria-label="Secciones de la evaluación"></nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="vSetup" class="card">
+    <div class="etapa-cab">
+      <div class="etapa-num">00</div>
+      <div>
+        <div class="etapa-tit">Qué estás evaluando</div>
+        <div class="etapa-desc">Se evalúa una conversación completa o el tramo que hayas observado. Lo que no viste se marca como no observado y sale del cálculo.</div>
+      </div>
+    </div>
+    <div class="campos">
+      <label class="f"><span class="f-lab">Persona evaluada</span><input type="text" id="inEvaluado" placeholder="Nombre" autocomplete="off"></label>
+      <label class="f"><span class="f-lab">Empresa o equipo</span><input type="text" id="inEmpresa" placeholder="Opcional" autocomplete="off"></label>
+      <label class="f"><span class="f-lab">Quién evalúa</span><input type="text" id="inEvaluador" placeholder="Tu nombre" autocomplete="off"></label>
+      <label class="f"><span class="f-lab">Tipo de evaluación</span>
+        <select id="inContexto">
+          <option>Examen de simulación</option>
+          <option>Auditoría de conversación real</option>
+          <option>Revisión de grabación</option>
+          <option>Práctica de entrenamiento</option>
+        </select>
+      </label>
+      <label class="f"><span class="f-lab">Canal</span>
+        <select id="inCanal">
+          <option>Presencial</option>
+          <option>Videollamada</option>
+          <option>Telefónica</option>
+          <option>Mensajería escrita</option>
+        </select>
+      </label>
+      <label class="f"><span class="f-lab">Fecha</span><input type="text" id="inFecha" autocomplete="off"></label>
+    </div>
+    <div style="margin-top:22px;display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn btn-p" id="btnArrancar">Empezar la evaluación</button>
+    </div>
+
+    <div style="margin-top:30px">
+      <div class="bloque-tit">Historial cargado</div>
+      <div id="histLista"><div class="vacio">Sin evaluaciones. Si ya tienes un archivo de sesiones anteriores, cárgalo para seguir acumulando.</div></div>
+      <div style="margin-top:12px;display:flex;gap:9px;flex-wrap:wrap" class="no-print">
+        <button class="btn btn-s" id="btnCargar">Cargar historial (CSV)</button>
+        <button class="btn btn-d oculto" id="btnDescargar">Descargar historial (CSV)</button>
+        <input type="file" id="fileCsv" accept=".csv,text/csv" class="oculto">
+      </div>
+      <p class="nota-inline">El CSV es la base de datos. Descárgalo al terminar, guárdalo en el Drive del equipo y vuélvelo a cargar la próxima vez para conservar el historial y comparar en el tiempo. Abre directo en Google Sheets.</p>
+    </div>
+  </section>
+
+  <section id="vPaso" class="oculto"></section>
+  <section id="vResultado" class="oculto"></section>
+</main>
+
+<div class="barra oculto" id="barra">
+  <div class="barra-in">
+    <div class="marcadores">
+      <div class="mk"><span class="num" id="mkGlobal">—</span><span class="lab">Global</span></div>
+      <div class="mk"><span class="num chico" id="mkProc">—</span><span class="lab">Proceso</span></div>
+      <div class="mk"><span class="num chico" id="mkPres">—</span><span class="lab">Presencia</span></div>
+    </div>
+    <button class="btn btn-s" id="btnAtras">Atrás</button>
+    <button class="btn btn-p" id="btnAdelante">Siguiente</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+/* ==================== MODELO: EJE PROCESO (70) ==================== */
+const PROCESO = [
+{
+  id:"contacto", num:"00", nombre:"Primer contacto", peso:7, eje:"proceso",
+  desc:"Lo único que se gana aquí es la conversación. Si el mensaje se puede reemplazar por una respuesta automática, no hubo contacto.",
+  ratingLab:"Qué tanto sonó a persona y no a respuesta automática",
+  items:[
+    "Se identificó y dijo por qué estaba contactando a esa persona en particular",
+    "Personalizó el mensaje con algo del prospecto, no una plantilla",
+    "Entregó algo de valor antes de pedir algo a cambio",
+    "Dio una razón concreta para reunirse, no “para platicar”",
+    "Hizo al menos una pregunta antes de dar precio o información",
+    "Propuso día y hora específicos y confirmó el siguiente paso"
+  ],
+  fb:{
+    fuga:"El primer contacto se fue en dar información. Contestó como buscador, no como asesor. Sin un motivo concreto para reunirse y sin nada entregado por adelantado, lo único que ofreció fue ocupar el tiempo de alguien.",
+    ajuste:"Consiguió la conversación pero llegó sin nada. Una pregunta más al inicio le habría ahorrado diez minutos de exploración a ciegas.",
+    fuerte:"Abrió con valor y cerró con fecha. El prospecto llegó tibio y eso le dio ventaja desde el saludo."
+  }
+},
+{
+  id:"bienvenida", num:"01", nombre:"Bienvenida", peso:6, eje:"proceso",
+  desc:"Recibir, romper el hielo con un tema común, agradecer el tiempo y declarar el objetivo de la conversación.",
+  ratingLab:"Energía, calidez y control del arranque",
+  items:[
+    "Recibió con nombre y energía",
+    "Acomodó a la persona y la puso cómoda",
+    "Abrió con un tema común antes de hablar de negocio",
+    "Agradeció el tiempo y lo enmarcó como su forma de trabajar",
+    "Declaró el objetivo y el mapa de la conversación",
+    "Cerró la bienvenida con una pregunta abierta"
+  ],
+  fb:{
+    fuga:"Brincó directo al tema. Sin permiso, sin mapa y sin haber declarado qué iba a pasar, todo lo que preguntó después sonó a interrogatorio.",
+    ajuste:"Fue amable pero no declaró el objetivo. La otra persona no supo que le iban a preguntar y por eso contestó corto en la etapa siguiente.",
+    fuerte:"Dio el mapa antes de arrancar. Por eso pudo preguntar sin que nadie se pusiera nervioso."
+  }
+},
+{
+  id:"contexto", num:"02", nombre:"Contexto", peso:9, eje:"proceso",
+  desc:"Explorar la situación actual y leer el perfil. Aquí se descubre quién es la persona, no qué quiere comprar.",
+  ratingLab:"Profundidad y naturalidad al explorar",
+  items:[
+    "Exploró a la persona antes que el producto o servicio",
+    "Usó preguntas de ampliación (¿cómo funciona? ¿desde cuándo?)",
+    "Preguntó por experiencias previas con soluciones similares",
+    "Identificó quién más participa en la decisión",
+    "Entendió el uso real que le va a dar a la solución",
+    "Leyó el perfil y ajustó su forma de comunicarse"
+  ],
+  fb:{
+    fuga:"No exploró. Se quedó con lo que la otra persona ofreció voluntariamente y con eso armó su venta. Ese es el origen de casi todo lo que se cayó después.",
+    ajuste:"Preguntó, pero superficial. Faltó la segunda pregunta, la que viene después de la respuesta cómoda y es donde vive la información que sirve.",
+    fuerte:"Exploró antes de vender y la persona se abrió. Nada de lo que presentó después salió de la nada."
+  }
+},
+{
+  id:"retos", num:"03", nombre:"Retos", peso:11, eje:"proceso",
+  desc:"Preguntas sobre los problemas y sus consecuencias. Si esta etapa falla, todo lo demás flota.",
+  ratingLab:"Qué tan lejos llevó a la persona dentro de su propio problema",
+  items:[
+    "Resumió la situación antes de preguntar por los problemas",
+    "Preguntó por problemas específicos, no genéricos",
+    "Preguntó por las consecuencias de no resolverlo",
+    "Llegó al costo emocional, no se quedó en lo funcional",
+    "Preguntó qué le ha impedido actuar antes",
+    "Guardó silencio y dejó que la otra persona hablara"
+  ],
+  fb:{
+    fuga:"Nunca hubo un problema sobre la mesa. Estaba vendiendo la solución a algo que la otra persona jamás dijo en voz alta, y por eso el precio pareció caro: no había nada del otro lado de la balanza.",
+    ajuste:"Nombró el problema pero no lo hizo doler. Preguntó qué pasa y le faltó preguntar qué pasa si no se resuelve.",
+    fuerte:"Llevó a la persona a decir su problema con sus propias palabras. Eso vale más que cualquier argumento propio."
+  }
+},
+{
+  id:"activacion", num:"04", nombre:"Activación", peso:8, eje:"proceso",
+  desc:"Resumen de confirmación, situación ideal y las 3 o 4 prioridades clave.",
+  ratingLab:"Claridad del resumen y calidad de las prioridades levantadas",
+  items:[
+    "Hizo el resumen de confirmación de los problemas detectados",
+    "Preguntó cómo se vería la situación ideal",
+    "Levantó 3 o 4 prioridades clave y las dejó explícitas",
+    "Anotó o repitió las prioridades para fijarlas"
+  ],
+  fb:{
+    fuga:"Se saltó la activación completa. Sin prioridades no hay con qué armar la presentación, así que la que hizo fue de catálogo.",
+    ajuste:"Preguntó por el ideal pero no lo convirtió en prioridades. Quedó bonito y sin uso.",
+    fuerte:"Salió con prioridades explícitas. Eso convirtió la presentación en una respuesta y no en un discurso."
+  }
+},
+{
+  id:"valor", num:"05", nombre:"Valor y oferta", peso:11, eje:"proceso",
+  desc:"Recapitular, confirmar, demostrar de forma personalizada y entregar el precio con la oferta completa.",
+  ratingLab:"Qué tan personalizada fue la demostración y qué tan limpia la entrega del precio",
+  items:[
+    "Recapituló situación, problemas e ideal antes de presentar",
+    "Pidió confirmación explícita (“¿estamos en lo mismo?”)",
+    "Presentó una solución específica ligada a las prioridades",
+    "Conectó características con el dolor, no con la ficha técnica",
+    "Usó una historia o un caso de otro cliente",
+    "Entregó el precio con claridad y sin bajar la voz",
+    "Presentó la oferta completa, no solo el número",
+    "Preguntó si la consideraría su opción ideal"
+  ],
+  fb:{
+    fuga:"Presentó el producto, no la solución. Enumeró características que a esta persona no le movían nada, y cuando llegó el precio lo soltó como disculpa. Un número que se dice pidiendo perdón se escucha caro aunque sea barato.",
+    ajuste:"La presentación estuvo bien armada pero no la confirmó antes. Sin ese “¿estamos en lo mismo?” la persona escucha, no valida.",
+    fuerte:"Cada cosa que dijo tenía un ancla en algo que la otra persona había dicho antes, y el precio salió como parte de la oferta y no como una confesión."
+  }
+},
+{
+  id:"objeciones", num:"—", nombre:"Manejo de objeciones", peso:10, eje:"proceso", banda:true,
+  desc:"Banda transversal: no ocurre en un momento, ocurre en todos. Amortiguar, conectar, guiar y cerrar con pregunta de control.",
+  ratingLab:"Temple y control del ciclo completo",
+  items:[
+    "Amortiguó y validó antes de responder",
+    "No se puso a la defensiva ni contra-argumentó de inmediato",
+    "Conectó e impactó (“eso es algo que suelen decir mis clientes…”)",
+    "Guió con una instrucción concreta (“hagamos una cosa…”)",
+    "Cerró con pregunta de control de dos opciones",
+    "Distinguió si la objeción era real, falsa o irrevocable"
+  ],
+  extra:"objeciones",
+  fb:{
+    fuga:"Contestó las objeciones en lugar de amortiguarlas. En el segundo en que empieza a explicar por qué la otra persona está equivocada, dejó de vender y entró a discutir.",
+    ajuste:"Validó bien y ahí se le acabó el ciclo. Faltó la instrucción y la pregunta de control, que son las que devuelven el volante.",
+    fuerte:"Amortiguó, conectó, guio y cerró con opción. La otra persona salió de su objeción sin darse cuenta de que la sacaron."
+  }
+},
+{
+  id:"acuerdos", num:"06", nombre:"Acuerdos", peso:8, eje:"proceso",
+  desc:"Escala del 1 al 10, cierre y acuerdo completo: quién hace qué, para cuándo y por qué.",
+  ratingLab:"Firmeza y limpieza al pedir el cierre",
+  items:[
+    "Preguntó la escala del 1 al 10",
+    "Actuó según el número en vez de ignorarlo",
+    "Hizo la pregunta de cierre y guardó silencio",
+    "Celebró el acuerdo con energía",
+    "Definió quién hace qué y para cuándo",
+    "Dejó agendado o formalizado el siguiente paso"
+  ],
+  extra:"cierre",
+  fb:{
+    fuga:"No pidió el cierre. Construyó una conversación completa y la dejó morir en “cualquier cosa me avisa”. Es el error más caro del oficio y casi siempre pasa por incomodidad, no por falta de técnica.",
+    ajuste:"Pidió el cierre pero no lo aterrizó. Sin quién hace qué y para cuándo, lo que tiene no es un acuerdo: es un buen ánimo.",
+    fuerte:"Pidió, calló y aterrizó el siguiente paso con fecha. Así se cierra."
+  }
+}
+];
+
+/* ==================== MODELO: EJE PRESENCIA (30) ==================== */
+const PRESENCIA = [
+{
+  id:"cuerpo", nombre:"Cuerpo", peso:8, eje:"presencia",
+  desc:"Lo que la otra persona lee antes de que digas una palabra.",
+  items:[
+    "Postura abierta y estable",
+    "Contacto visual sostenido sin incomodar",
+    "Sonrisa en el momento correcto",
+    "Gesto que acompaña lo que dice sin distraer"
+  ],
+  fb:{
+    fuga:"El cuerpo estaba diciendo otra cosa. Postura cerrada, mirada que se va o cero gesto: la otra persona lo leyó como inseguridad aunque el contenido fuera correcto.",
+    ajuste:"El cuerpo acompañó sin estorbar, que es apenas el mínimo. No sumó nada a lo que estaba diciendo.",
+    fuerte:"El cuerpo trabajó a favor. Sostuvo la mirada, gestó con intención y la sonrisa apareció donde debía."
+  }
+},
+{
+  id:"voz", nombre:"Voz", peso:7, eje:"presencia",
+  desc:"El instrumento. Volumen, ritmo, variación y silencio.",
+  items:[
+    "Volumen y proyección adecuados",
+    "Ritmo con pausas, sin atropellarse",
+    "Variación tonal, no monótona",
+    "Usó el silencio a propósito"
+  ],
+  fb:{
+    fuga:"La voz jugó en contra. Plana, apurada o baja. Cuando alguien habla rápido y sin pausas, lo que comunica es que quiere terminar, y eso la otra persona lo escucha aunque no lo nombre.",
+    ajuste:"Se le entendió todo y no lo recordará nada. La voz cumplió y no persuadió.",
+    fuerte:"Manejó el instrumento. Cambió de ritmo cuando importaba y se aguantó el silencio en los momentos que valían."
+  }
+},
+{
+  id:"escucha", nombre:"Escucha activa", peso:9, eje:"presencia",
+  desc:"La única de las cuatro que además mueve el proceso. Las otras hacen que dé gusto estar contigo; esta hace que te compren.",
+  items:[
+    "No interrumpió",
+    "Parafraseó lo que escuchó para confirmar",
+    "Tomó nota o registró lo importante",
+    "Preguntó de seguimiento sobre lo que la otra persona dijo"
+  ],
+  fb:{
+    fuga:"No escuchó, esperó su turno. Interrumpió o siguió con su guion sin recoger nada de lo que le acababan de dar. Toda la información que necesitaba estaba sobre la mesa y pasó de largo.",
+    ajuste:"Escuchó y no lo demostró. Sin parafrasear ni preguntar de seguimiento, la otra persona no tuvo forma de saber que la estaban entendiendo.",
+    fuerte:"Escuchó de verdad y lo hizo visible. Repitió, confirmó y preguntó sobre lo que le habían dicho. Eso solo se hace prestando atención."
+  }
+},
+{
+  id:"emocional", nombre:"Manejo emocional", peso:6, eje:"presencia",
+  desc:"Lo que pasa cuando la conversación se pone incómoda.",
+  items:[
+    "Mantuvo el temple ante presión, rechazo o incomodidad",
+    "Calibró su energía a la de la otra persona",
+    "Se recuperó de un error o un tropiezo sin desarmarse"
+  ],
+  fb:{
+    fuga:"En cuanto hubo presión se desarmó. Subió el tono, se apuró o se achicó. La técnica que se cae al primer empujón no es técnica todavía, es memorización.",
+    ajuste:"Aguantó el momento incómodo sin brillar en él. No se cayó, tampoco lo aprovechó.",
+    fuerte:"Sostuvo la incomodidad sin cambiar de persona. Eso es lo que hace que alguien confíe en un momento tenso."
+  }
+}
+];
+
+const PASOS = [...PROCESO, ...PRESENCIA];
+const FUENTES = [
+  {k:"mente", t:"Mente", d:"Le falta información o no fuiste claro"},
+  {k:"miedo", t:"Miedo", d:"No se siente seguro ni confía todavía"},
+  {k:"money", t:"Money", d:"El presupuesto le impide actuar"}
+];
+const ESCALA_TXT = ["No lo hizo","Apenas","Aceptable","Bien","Impecable"];
+const TRI_TXT = ["No apareció","Apareció","Ventaja"];
+const TRI_MULT = [0, 0.6, 1];
+
+/* ==================== ESTADO ==================== */
+let ev = null, paso = -1;
+let historial = [];
+const $ = s => document.querySelector(s);
+
+$("#inFecha").value = new Date().toLocaleDateString("es-MX",{day:"2-digit",month:"2-digit",year:"numeric"});
+
+/* ==================== SETUP ==================== */
+$("#btnArrancar").addEventListener("click", () => {
+  const nom = $("#inEvaluado").value.trim();
+  if(!nom){ $("#inEvaluado").focus(); $("#inEvaluado").style.borderColor="var(--miedo)"; return; }
+  const canal = $("#inCanal").value;
+  ev = {
+    evaluado:nom, empresa:$("#inEmpresa").value.trim(), evaluador:$("#inEvaluador").value.trim(),
+    contexto:$("#inContexto").value, canal, fecha:$("#inFecha").value.trim(),
+    d:{}, fuente:null, tipoObj:"", escala:"", resultado:"", notas:""
+  };
+  PROCESO.forEach(e => ev.d[e.id] = {na:false, checks:new Array(e.items.length).fill(false), rating:0});
+  PRESENCIA.forEach(g => ev.d[g.id] = {na:false, estados:new Array(g.items.length).fill(0)});
+  // canal sin video: el cuerpo no se puede observar
+  if(canal === "Telefónica" || canal === "Mensajería escrita") ev.d.cuerpo.na = true;
+  if(canal === "Mensajería escrita") ev.d.voz.na = true;
+  paso = 0; render();
+});
+
+/* ==================== CÁLCULO ==================== */
+function ptsProceso(e){
+  const d = ev.d[e.id]; if(d.na) return 0;
+  const ratio = d.checks.filter(Boolean).length / e.items.length;
+  return e.peso * (ratio*0.6 + (d.rating?d.rating/5:0)*0.4);
+}
+function ptsPresencia(g){
+  const d = ev.d[g.id]; if(d.na) return 0;
+  const unidad = g.peso / g.items.length;
+  return d.estados.reduce((a,s)=>a + unidad*TRI_MULT[s], 0);
+}
+function pts(x){ return x.eje === "proceso" ? ptsProceso(x) : ptsPresencia(x); }
+function pct(x){ const d = ev.d[x.id]; return d.na ? null : (pts(x)/x.peso)*100; }
+
+function resumen(){
+  let pP=0, pW=0, rP=0, rW=0;
+  PROCESO.forEach(e=>{ if(!ev.d[e.id].na){ pP+=ptsProceso(e); pW+=e.peso; } });
+  PRESENCIA.forEach(g=>{ if(!ev.d[g.id].na){ rP+=ptsPresencia(g); rW+=g.peso; } });
+  const totW = pW+rW, totP = pP+rP;
+  return {
+    procesoPct: pW ? (pP/pW)*100 : null,
+    presenciaPct: rW ? (rP/rW)*100 : null,
+    globalPct: totW ? (totP/totW)*100 : 0,
+    cobertura: totW, procesoPeso:pW, presenciaPeso:rW
+  };
+}
+function tocado(x){
+  const d = ev.d[x.id];
+  if(d.na) return true;
+  return x.eje === "proceso" ? (d.rating>0 || d.checks.some(Boolean)) : d.estados.some(s=>s>0);
+}
+function colorPct(p){ if(p===null) return "var(--gris)"; if(p>=80) return "var(--verde)"; if(p>=55) return "var(--alerta)"; return "var(--miedo)"; }
+
+/* ==================== RENDER ==================== */
+function render(){
+  $("#vSetup").classList.toggle("oculto", paso !== -1);
+  $("#vPaso").classList.toggle("oculto", paso < 0 || paso >= PASOS.length);
+  $("#vResultado").classList.toggle("oculto", paso !== PASOS.length);
+  $("#barra").classList.toggle("oculto", paso === -1);
+
+  $("#metaHead").innerHTML = ev
+    ? `<strong>${esc(ev.evaluado)}</strong>${esc(ev.contexto)} · ${esc(ev.canal)}${ev.empresa?" · "+esc(ev.empresa):""}`
+    : "";
+
+  renderNav();
+  if(paso >= 0 && paso < PASOS.length) renderPaso(PASOS[paso]);
+  if(paso === PASOS.length) renderResultado();
+  actualizarMarcadores();
+
+  $("#btnAtras").disabled = paso <= 0;
+  $("#btnAdelante").textContent = paso === PASOS.length-1 ? "Ver resultado"
+    : paso === PASOS.length ? "Evaluar a otra persona" : "Siguiente";
+  window.scrollTo({top:0, behavior:"instant"});
+}
+
+function renderNav(){
+  const nav = $("#nav");
+  if(!ev){ nav.innerHTML = ""; return; }
+  const chev = PROCESO.map((e,i)=>`
+    <button class="chev ${i===paso?"activa":""} ${tocado(e)&&i!==paso?"lista":""} ${ev.d[e.id].na?"na":""}" data-i="${i}">
+      <span class="n">${e.num==="—"?"OBJ":e.num}</span>
+      <span class="t">${e.nombre.split(" ")[0]}</span>
+    </button>`).join("");
+  const pill = PRESENCIA.map((g,j)=>{
+    const i = PROCESO.length + j;
+    return `<button class="pill ${i===paso?"activa":""} ${tocado(g)&&i!==paso?"lista":""} ${ev.d[g.id].na?"na":""}" data-i="${i}">${g.nombre}</button>`;
+  }).join("");
+  nav.innerHTML = `<div class="cadena">${chev}</div><div class="divisor"></div><div class="pastillas">${pill}</div>`;
+  nav.querySelectorAll("[data-i]").forEach(b => b.addEventListener("click", ()=>{ paso=+b.dataset.i; render(); }));
+}
+
+function renderPaso(x){
+  const d = ev.d[x.id];
+  const cab = `
+    <div class="etapa-cab">
+      <div class="etapa-num ${x.banda?"banda":""}">${x.eje==="presencia" ? "◆" : (x.banda ? "BANDA" : x.num)}</div>
+      <div>
+        <div class="etapa-tit">${x.nombre}</div>
+        <div class="etapa-desc">${x.desc}</div>
+      </div>
+      <div class="cab-der">
+        <span class="etapa-peso">${x.peso} pts · ${x.eje}</span>
+        <button class="btn-na ${d.na?"on":""}" id="btnNa">${d.na?"No observado":"Marcar no observado"}</button>
+      </div>
+    </div>`;
+
+  if(d.na){
+    $("#vPaso").innerHTML = `<div class="card">${cab}
+      <div class="aviso-na">Esta sección queda fuera del cálculo. El puntaje se ajusta sobre lo que sí observaste, así que una auditoría parcial no arrastra ceros que no le corresponden.</div>
+    </div>`;
+    $("#btnNa").addEventListener("click", ()=>{ d.na=false; renderPaso(x); actualizarMarcadores(); renderNav(); });
+    return;
+  }
+
+  let cuerpo = "";
+  if(x.eje === "proceso"){
+    cuerpo = `
+      <div class="bloque-tit">Conductas observables — marca lo que sí hizo</div>
+      <div id="lista">
+        ${x.items.map((t,i)=>`<label class="item ${d.checks[i]?"si":""}">
+          <input type="checkbox" data-i="${i}" ${d.checks[i]?"checked":""}>
+          <span class="box"></span><span class="txt">${t}</span></label>`).join("")}
+      </div>
+      <div class="rating">
+        <div class="rating-lab">${x.ratingLab} <em>— tu calificación del 1 al 5</em></div>
+        <div class="escala">
+          ${[1,2,3,4,5].map(n=>`<button class="esc ${d.rating===n?"on":""}" data-r="${n}"><b>${n}</b><small>${ESCALA_TXT[n-1]}</small></button>`).join("")}
+        </div>
+      </div>`;
+  } else {
+    cuerpo = `
+      <div class="bloque-tit">Toca cada elemento para ciclar su estado</div>
+      <div class="leyenda"><b>No apareció</b> · <b>Apareció</b> — estuvo presente y cumplió · <b>Ventaja</b> — le dio ventaja real en la conversación</div>
+      <div id="lista">
+        ${x.items.map((t,i)=>`<button class="tri" data-i="${i}" data-e="${d.estados[i]}">
+          <span class="marca"></span><span class="lbl">${t}</span><span class="estado">${TRI_TXT[d.estados[i]]}</span>
+        </button>`).join("")}
+      </div>`;
+  }
+
+  let extra = "";
+  if(x.extra === "objeciones"){
+    extra = `<div style="margin-top:22px;padding-top:20px;border-top:1px dashed var(--linea)">
+      <div class="bloque-tit">¿De dónde venía la objeción principal?</div>
+      <div class="fuentes">${FUENTES.map(f=>`<button class="fuente ${ev.fuente===f.k?"on":""}" data-k="${f.k}"><b>${f.t}</b><small>${f.d}</small></button>`).join("")}</div>
+      <label class="f" style="margin-top:14px"><span class="f-lab">Tipo de objeción</span>
+        <select id="selTipoObj">
+          <option value="">Sin clasificar</option>
+          <option value="real"${ev.tipoObj==="real"?" selected":""}>Real — se atiende y se resuelve con acuerdos</option>
+          <option value="falsa"${ev.tipoObj==="falsa"?" selected":""}>Falsa — se controla con flexibilidad</option>
+          <option value="irrevocable"${ev.tipoObj==="irrevocable"?" selected":""}>Irrevocable — no se controla ni se resuelve</option>
+        </select></label></div>`;
+  }
+  if(x.extra === "cierre"){
+    const R = [["logrado","Objetivo logrado","on-si"],["parcial","Avance parcial","on-med"],["sin","Sin avance","on-no"]];
+    extra = `<div class="veredicto">
+      <div class="bloque-tit">Resultado de la conversación</div>
+      <label class="f" style="margin-bottom:14px"><span class="f-lab">Número que dio la persona en la escala del 1 al 10</span>
+        <select id="selEscala"><option value="">Sin registrar</option>
+        ${[1,2,3,4,5,6,7,8,9,10].map(n=>`<option value="${n}"${ev.escala==String(n)?" selected":""}>${n}</option>`).join("")}</select></label>
+      <span class="f-lab">¿Se cumplió el objetivo de esta conversación?</span>
+      <div class="vd-row">${R.map(r=>`<button class="vd-btn ${ev.resultado===r[0]?r[2]:""}" data-r="${r[0]}">${r[1]}</button>`).join("")}</div>
+    </div>
+    <label class="f" style="margin-top:18px"><span class="f-lab">Nota para el debrief (opcional)</span>
+      <textarea id="txtNotas" placeholder="El momento exacto donde se ganó o se perdió…">${esc(ev.notas)}</textarea></label>`;
+  }
+
+  $("#vPaso").innerHTML = `<div class="card">${cab}${cuerpo}${extra}</div>`;
+  $("#btnNa").addEventListener("click", ()=>{ d.na=true; renderPaso(x); actualizarMarcadores(); renderNav(); });
+
+  $("#vPaso").querySelectorAll("#lista input").forEach(inp =>
+    inp.addEventListener("change", ()=>{
+      d.checks[+inp.dataset.i] = inp.checked;
+      inp.closest(".item").classList.toggle("si", inp.checked);
+      actualizarMarcadores();
+    }));
+  $("#vPaso").querySelectorAll(".esc").forEach(b =>
+    b.addEventListener("click", ()=>{
+      d.rating = +b.dataset.r;
+      $("#vPaso").querySelectorAll(".esc").forEach(y=>y.classList.toggle("on", +y.dataset.r===d.rating));
+      actualizarMarcadores();
+    }));
+  $("#vPaso").querySelectorAll(".tri").forEach(b =>
+    b.addEventListener("click", ()=>{
+      const i = +b.dataset.i;
+      d.estados[i] = (d.estados[i]+1) % 3;
+      b.dataset.e = d.estados[i];
+      b.querySelector(".estado").textContent = TRI_TXT[d.estados[i]];
+      actualizarMarcadores();
+    }));
+  $("#vPaso").querySelectorAll(".fuente").forEach(b =>
+    b.addEventListener("click", ()=>{
+      ev.fuente = ev.fuente === b.dataset.k ? null : b.dataset.k;
+      $("#vPaso").querySelectorAll(".fuente").forEach(y=>y.classList.toggle("on", y.dataset.k===ev.fuente));
+    }));
+  $("#vPaso").querySelectorAll(".vd-btn").forEach(b =>
+    b.addEventListener("click", ()=>{
+      ev.resultado = b.dataset.r;
+      $("#vPaso").querySelectorAll(".vd-btn").forEach(y=>{
+        y.className = "vd-btn" + (ev.resultado===y.dataset.r ? " " + ({logrado:"on-si",parcial:"on-med",sin:"on-no"})[y.dataset.r] : "");
+      });
+    }));
+  const st=$("#selTipoObj"); if(st) st.addEventListener("change",()=>ev.tipoObj=st.value);
+  const se=$("#selEscala"); if(se) se.addEventListener("change",()=>ev.escala=se.value);
+  const tn=$("#txtNotas"); if(tn) tn.addEventListener("input",()=>ev.notas=tn.value);
+}
+
+function actualizarMarcadores(){
+  if(!ev) return;
+  const r = resumen();
+  $("#mkGlobal").textContent = Math.round(r.globalPct);
+  $("#mkGlobal").style.color = colorPct(r.globalPct);
+  $("#mkProc").textContent = r.procesoPct===null ? "n/o" : Math.round(r.procesoPct);
+  $("#mkProc").style.color = colorPct(r.procesoPct);
+  $("#mkPres").textContent = r.presenciaPct===null ? "n/o" : Math.round(r.presenciaPct);
+  $("#mkPres").style.color = colorPct(r.presenciaPct);
+  renderNav();
+}
+
+/* ==================== CUADRANTE Y FEEDBACK ==================== */
+function cuadrante(pr, pe){
+  if(pr===null || pe===null) return {t:"Evaluación parcial", c:"var(--gris)", bg:"#EAEFF3", fc:"#495A63",
+    p:"Solo se observó uno de los dos ejes, así que no hay cuadrante. El puntaje es válido para lo que viste y nada más."};
+  const altoP = pr >= 70, altoE = pe >= 70;
+  if(altoP && altoE) return {t:"Consultor", c:"var(--verde)", bg:"rgba(0,196,107,.15)", fc:"#00713E",
+    p:"Método y presencia al mismo tiempo. Esta persona no vende por carisma ni por libreto: puede repetir lo que hizo el lunes con alguien distinto y va a funcionar igual, que es la única definición seria de saber vender."};
+  if(altoP && !altoE) return {t:"Técnico", c:"var(--azul)", bg:"rgba(27,108,168,.12)", fc:"var(--azul)",
+    p:"Ejecuta el método bien y no conecta. Preguntó lo correcto en el orden correcto y la otra persona igual no se abrió del todo, porque el proceso se sintió como un formulario. Aquí no falta entrenamiento comercial: falta trabajo de comunicación."};
+  if(!altoP && altoE) return {t:"Encantador", c:"var(--alerta)", bg:"rgba(232,89,12,.12)", fc:"var(--alerta)",
+    p:"Cae bien y no tiene sistema. Es el perfil más peligroso de todos porque sus buenos meses parecen talento y sus malos meses parecen mala suerte, cuando en realidad las dos cosas son el mismo azar. Con proceso, esta persona es la mejor del equipo."};
+  return {t:"Improvisa", c:"var(--miedo)", bg:"rgba(224,27,36,.1)", fc:"var(--miedo)",
+    p:"No hubo método ni conexión. La buena noticia es que nada de esto fue mala suerte: cada cosa que se cayó tiene un nombre y está en la lista de abajo."};
+}
+
+function generarFeedback(){
+  const out = [];
+  const p = {}; PASOS.forEach(x => p[x.id] = pct(x));
+  const obs = PASOS.filter(x => p[x.id] !== null);
+  const ord = [...obs].sort((a,b)=>p[a.id]-p[b.id]);
+
+  ord.filter(x=>p[x.id]<55).slice(0,3).forEach(x=>out.push({tipo:"fuga",h:"Fuga · "+x.nombre,p:x.fb.fuga}));
+  ord.filter(x=>p[x.id]>=55&&p[x.id]<80).slice(0,2).forEach(x=>out.push({tipo:"ajuste",h:"Ajuste · "+x.nombre,p:x.fb.ajuste}));
+  [...ord].reverse().filter(x=>p[x.id]>=80).slice(0,2).forEach(x=>out.push({tipo:"fuerte",h:"Fortaleza · "+x.nombre,p:x.fb.fuerte}));
+
+  const has = id => p[id] !== null;
+  const pat = [];
+  if(has("contexto")&&has("retos")&&p.contexto<60&&p.retos<60)
+    pat.push({h:"Patrón · vendió sin diagnosticar",p:"Contexto y Retos se cayeron juntos, y eso no es coincidencia: nunca supo a quién le estaba vendiendo. Todo lo que pasó después fue una presentación de catálogo con una persona adentro."});
+  if(has("valor")&&has("retos")&&p.valor>=75&&p.retos<60)
+    pat.push({h:"Patrón · buena presentación en el vacío",p:"Presentó con soltura y sin piso. Suena bien, pero no había ningún problema abierto que la demostración estuviera cerrando, así que lo único que se escuchó fue el precio."});
+  if(has("acuerdos")&&p.acuerdos<55&&["contexto","retos","valor"].every(has)&&(p.contexto+p.retos+p.valor)/3>=70)
+    pat.push({h:"Patrón · construyó y no pidió",p:"Hizo el trabajo difícil y se frenó en el único momento que importaba. Este es su punto de práctica y no se arregla leyendo: se arregla pidiendo el cierre en voz alta veinte veces."});
+  if(has("objeciones")&&has("emocional")&&p.objeciones<60&&p.emocional<60)
+    pat.push({h:"Patrón · se desarma bajo presión",p:"Las objeciones y el manejo emocional cayeron juntos. No es que le falten respuestas: es que cuando la conversación se pone incómoda deja de pensar. Eso se entrena con exposición, no con argumentarios."});
+  if(has("escucha")&&has("contexto")&&p.escucha<60&&p.contexto<60)
+    pat.push({h:"Patrón · ni preguntó ni recogió",p:"No exploró y tampoco aprovechó lo que sí le dijeron sin preguntar. La información estaba disponible y pasó de largo dos veces."});
+  if(has("escucha")&&has("contexto")&&p.escucha>=80&&p.contexto<60)
+    pat.push({h:"Patrón · escucha bien y no pregunta",p:"Sabe recibir información pero no sabe ir por ella. Depende de que la otra persona traiga el tema, y los prospectos difíciles nunca lo traen. Ahí está su techo."});
+  if(has("voz")&&has("acuerdos")&&p.voz<60&&p.acuerdos<60)
+    pat.push({h:"Patrón · no usa el silencio",p:"Voz y cierre cayeron juntos, y comparten causa: incomodidad con el silencio. Después de pedir el cierre, callarse es el trabajo. Quien llena ese hueco con palabras se compra a sí mismo la objeción."});
+  if(has("cuerpo")&&has("voz")&&has("bienvenida")&&p.cuerpo>=80&&p.voz>=80&&p.bienvenida<60)
+    pat.push({h:"Patrón · presencia desaprovechada",p:"Tiene el cuerpo y la voz de alguien a quien la gente escucha, y arranca sin marco. Está desperdiciando su mejor activo en los primeros dos minutos."});
+  pat.forEach(x=>out.push({tipo:"patron",h:x.h,p:x.p}));
+
+  if(ev.fuente){
+    const m = {
+      mente:{h:"Origen · Mente",p:"La objeción venía de falta de información y eso es responsabilidad de quien vende, no de quien compra. No fue claro al presentar. Se resuelve con entrega, no con insistencia."},
+      miedo:{h:"Origen · Miedo",p:"La objeción venía de desconfianza. La persona no se sentía segura con él, con la solución o con el proceso. Se resuelve conectando más, no argumentando más."},
+      money:{h:"Origen · Money",p:"La objeción era de presupuesto. Personalizar la propuesta, dejar solo lo esencial y ajustar. Si aun así no cierra, revisar si le estaba hablando al segmento equivocado."}
+    }[ev.fuente];
+    out.push({tipo:"patron",h:m.h,p:m.p});
+  }
+  if(ev.tipoObj==="irrevocable")
+    out.push({tipo:"patron",h:"Objeción irrevocable",p:"Era irrevocable y no se controla ni se resuelve. Lo que se evalúa aquí no es si la venció sino qué tan rápido la detectó. Cada minuto peleando contra ella fue tiempo robado a otro prospecto."});
+  if(ev.tipoObj==="falsa")
+    out.push({tipo:"patron",h:"Objeción falsa",p:"Era falsa y se resuelve con flexibilidad, no con argumentos. Si la trató como real, le dio peso a algo que la otra persona ni siquiera creía."});
+
+  if(ev.escala){
+    const n = +ev.escala;
+    if(n<=5) out.push({tipo:"fuga",h:"Escala: "+n,p:"Un 5 o menos apunta directo a los pasos 3, 4 y 5. No hubo dolor, no hubo prioridades o la demostración no le habló. No es problema de cierre: llegó al cierre sin nada construido."});
+    else if(n<=9) out.push({tipo:"ajuste",h:"Escala: "+n,p:"Entre 6 y 9 el trabajo es mejorar la presentación de valor y preguntar qué falta para avanzar. Nunca quedarse con el número: preguntar qué le falta para ser un 10 y resolverlo ahí mismo."});
+    else out.push({tipo:"fuerte",h:"Escala: 10",p:"Diez es luz verde para cerrar. Si con un 10 no salió con acuerdo completo, la venta se cayó por incomodidad propia y no por la otra persona."});
+  }
+  return out;
+}
+
+function listasPresencia(){
+  const ventajas = [], mejorables = [];
+  PRESENCIA.forEach(g => {
+    if(ev.d[g.id].na) return;
+    ev.d[g.id].estados.forEach((s,i)=>{
+      if(s===2) ventajas.push(g.items[i]);
+      else if(s===1) mejorables.push(g.items[i]);
+    });
+  });
+  return {ventajas, mejorables};
+}
+
+const PRACTICA = {
+  contacto:"Reescribe tus tres últimos primeros contactos: cada uno debe llevar algo de valor entregado por adelantado y una razón concreta para reunirse.",
+  bienvenida:"Practica la declaración de objetivo en voz alta hasta que salga sin pensarla. Es la frase que da permiso de preguntar todo lo demás.",
+  contexto:"Llega el lunes con cinco preguntas de contexto memorizadas y úsalas con los primeros tres prospectos antes de mencionar la solución.",
+  retos:"En tu próxima conversación, después de que digan su problema, pregunta “¿y qué pasa si eso sigue igual en seis meses?” y aguanta el silencio.",
+  activacion:"Con cada prospecto esta semana, sal con 3 o 4 prioridades escritas. Si no las tienes por escrito, no las levantaste.",
+  valor:"Antes de presentar, di en voz alta el resumen de la situación y pide confirmación. Y practica decir tu precio en tono neutro, sin adorno antes ni disculpa después.",
+  objeciones:"Entrena las cuatro frases del ciclo hasta decirlas dormido: amortiguar, conectar, guiar, pregunta de control. En ese orden y sin brincarte ninguna.",
+  acuerdos:"Pide el cierre en voz alta y guarda silencio. El silencio es el trabajo, no la pregunta.",
+  cuerpo:"Grábate una conversación completa en video y véela sin audio. Lo que veas ahí es exactamente lo que ve tu prospecto.",
+  voz:"Graba tres minutos hablando de tu solución y escúchate. Marca dónde te aceleras: ahí es donde estás incómodo.",
+  escucha:"Toma nota de todo lo que digan y parafrasea antes de cada pregunta nueva. Prohibido pasar a otro tema sin repetir lo que oíste.",
+  emocional:"Pide que te hagan roleplay con el prospecto más difícil que se te ocurra, tres veces seguidas, hasta que la incomodidad deje de moverte."
+};
+function tareas(){
+  const p={}; PASOS.forEach(x=>p[x.id]=pct(x));
+  return PASOS.filter(x=>p[x.id]!==null).sort((a,b)=>p[a.id]-p[b.id]).slice(0,3).map(x=>PRACTICA[x.id]);
+}
+
+/* ==================== RESULTADO ==================== */
+function renderResultado(){
+  const r = resumen(), fb = generarFeedback(), q = cuadrante(r.procesoPct, r.presenciaPct);
+  const L = listasPresencia();
+  const resTxt = {logrado:"Objetivo logrado",parcial:"Avance parcial",sin:"Sin avance"}[ev.resultado] || "Resultado sin registrar";
+
+  const filas = arr => arr.map(x=>{
+    const pp = pct(x), d = ev.d[x.id];
+    return `<div class="fila ${x.eje==="presencia"?"sub":""}">
+      <div class="et">${x.nombre}</div>
+      <div class="riel">${d.na?"":`<div class="relleno" style="width:${Math.max(pp,2)}%;background:${colorPct(pp)}"></div>`}</div>
+      ${d.na ? '<div class="pts na">No observado</div>' : `<div class="pts">${pts(x).toFixed(1)}<small>/${x.peso}</small></div>`}
+    </div>`;
+  }).join("");
+
+  $("#vResultado").innerHTML = `
+  <div class="card">
+    <div class="res-top">
+      <div class="puntaje">
+        <div class="n" style="color:${colorPct(r.globalPct)}">${Math.round(r.globalPct)}</div>
+        <div class="de">Puntos de 100</div>
+        <div class="cobertura">Calculado sobre ${r.cobertura} de 100 pts observados</div>
+      </div>
+      <div class="res-vd">
+        <span class="cuadrante" style="background:${q.bg};color:${q.fc}">${q.t}</span>
+        <h2>${esc(ev.evaluado)}${ev.empresa?" · "+esc(ev.empresa):""}</h2>
+        <p>${q.p}</p>
+        <p style="margin-top:9px;font-size:13.5px;color:var(--gris)">${esc(ev.contexto)} · ${esc(ev.canal)} · ${esc(ev.fecha)} · ${resTxt}</p>
+      </div>
+    </div>
+    <div class="ejes">
+      <div class="eje"><div class="t">Proceso — ¿siguió el método?</div>
+        <div class="v" style="color:${colorPct(r.procesoPct)}">${r.procesoPct===null?"n/o":Math.round(r.procesoPct)+"%"}</div>
+        <div class="riel"><div class="relleno" style="width:${r.procesoPct||0}%;background:${colorPct(r.procesoPct)}"></div></div></div>
+      <div class="eje"><div class="t">Presencia — ¿da gusto estar con él?</div>
+        <div class="v" style="color:${colorPct(r.presenciaPct)}">${r.presenciaPct===null?"n/o":Math.round(r.presenciaPct)+"%"}</div>
+        <div class="riel"><div class="relleno" style="width:${r.presenciaPct||0}%;background:${colorPct(r.presenciaPct)}"></div></div></div>
+    </div>
+    <div class="desglose">
+      <div class="sep-eje">Proceso</div>${filas(PROCESO)}
+      <div class="sep-eje">Presencia</div>${filas(PRESENCIA)}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="bloque-tit">Presencia — qué trae y qué está desperdiciando</div>
+    <div class="listas">
+      <div class="lista-caja ventaja"><h4>Le dio ventaja</h4>
+        ${L.ventajas.length?`<ul>${L.ventajas.map(t=>`<li>${t}</li>`).join("")}</ul>`:'<div class="vacio-min">Nada alcanzó nivel de ventaja todavía. Estar bien no es una ventaja competitiva.</div>'}</div>
+      <div class="lista-caja mejora"><h4>Apareció y pudo aprovechar mejor</h4>
+        ${L.mejorables.length?`<ul>${L.mejorables.map(t=>`<li>${t}</li>`).join("")}</ul>`:'<div class="vacio-min">Nada en zona intermedia.</div>'}</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="bloque-tit">Lectura de la conversación</div>
+    ${fb.length?fb.map(f=>`<div class="fb ${f.tipo}"><h4>${f.h}</h4><p>${f.p}</p></div>`).join("")
+              :'<p class="vacio">Marca las conductas de cada sección para generar la lectura.</p>'}
+    ${ev.notas?`<div class="fb patron"><h4>Nota del debrief</h4><p>${esc(ev.notas)}</p></div>`:""}
+    <div class="tarea"><h3>Qué practica a partir del lunes</h3>
+      <ol>${tareas().map(t=>`<li>${t}</li>`).join("")}</ol></div>
+  </div>
+
+  <div class="card no-print" style="display:flex;gap:10px;flex-wrap:wrap">
+    <button class="btn btn-d" id="btnGuardar">Guardar y evaluar a otra persona</button>
+    <button class="btn btn-s" id="btnImprimir">Imprimir o guardar en PDF</button>
+    <button class="btn btn-s" id="btnEditar">Corregir la calificación</button>
+  </div>`;
+
+  $("#btnGuardar").addEventListener("click", guardar);
+  $("#btnImprimir").addEventListener("click", ()=>window.print());
+  $("#btnEditar").addEventListener("click", ()=>{ paso = PASOS.length-1; render(); });
+}
+
+/* ==================== HISTORIAL Y CSV ==================== */
+function guardar(){
+  const r = resumen(), q = cuadrante(r.procesoPct, r.presenciaPct), L = listasPresencia();
+  const fila = {
+    fecha:ev.fecha, evaluado:ev.evaluado, empresa:ev.empresa, evaluador:ev.evaluador,
+    contexto:ev.contexto, canal:ev.canal,
+    global:Math.round(r.globalPct),
+    proceso:r.procesoPct===null?"":Math.round(r.procesoPct),
+    presencia:r.presenciaPct===null?"":Math.round(r.presenciaPct),
+    cuadrante:q.t, cobertura:r.cobertura,
+    resultado:{logrado:"Logrado",parcial:"Parcial",sin:"Sin avance"}[ev.resultado]||"",
+    escala:ev.escala, fuente:ev.fuente||"", tipoObj:ev.tipoObj||"",
+    ventajas:L.ventajas.join(" | "), mejorables:L.mejorables.join(" | "),
+    notas:ev.notas
+  };
+  PASOS.forEach(x => fila[x.id] = ev.d[x.id].na ? "" : pts(x).toFixed(1));
+  historial.push(fila);
+  ev = null; paso = -1;
+  ["inEvaluado","inEmpresa"].forEach(id=>{ $("#"+id).value=""; $("#"+id).style.borderColor=""; });
+  renderHistorial(); render();
+}
+
+function renderHistorial(){
+  const l = $("#histLista");
+  $("#btnDescargar").classList.toggle("oculto", !historial.length);
+  if(!historial.length){ l.innerHTML='<div class="vacio">Sin evaluaciones. Si ya tienes un archivo de sesiones anteriores, cárgalo para seguir acumulando.</div>'; return; }
+  l.innerHTML = historial.slice().reverse().map(h=>`
+    <div class="hist-fila">
+      <b>${esc(h.evaluado)}</b>
+      <span class="cl">${esc(h.fecha)}</span>
+      <span class="cl">${esc(h.cuadrante)}</span>
+      <span class="cl">P ${h.proceso||"n/o"} · Pr ${h.presencia||"n/o"}</span>
+      <span class="sc" style="color:${colorPct(+h.global)}">${h.global}</span>
+    </div>`).join("");
+}
+
+const COLS = ["fecha","evaluado","empresa","evaluador","contexto","canal","global","proceso","presencia",
+  "cuadrante","cobertura","resultado","escala","fuente","tipoObj",
+  ...PASOS.map(x=>x.id), "ventajas","mejorables","notas"];
+
+function q(v){ v = v==null?"":String(v); return /[",\n]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v; }
+
+$("#btnDescargar").addEventListener("click", ()=>{
+  const lineas = [COLS.join(","), ...historial.map(h=>COLS.map(c=>q(h[c])).join(","))];
+  const blob = new Blob(["\uFEFF"+lineas.join("\n")], {type:"text/csv;charset=utf-8"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "evaluaciones-mca.csv";
+  a.click(); URL.revokeObjectURL(a.href);
+});
+
+$("#btnCargar").addEventListener("click", ()=> $("#fileCsv").click());
+$("#fileCsv").addEventListener("change", e=>{
+  const f = e.target.files[0]; if(!f) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    try{
+      const filas = parseCsv(String(rd.result).replace(/^\uFEFF/,""));
+      if(filas.length < 2) throw new Error("vacío");
+      const cab = filas[0];
+      const nuevos = filas.slice(1).filter(r=>r.length && r.some(c=>c!=="")).map(r=>{
+        const o = {}; cab.forEach((c,i)=> o[c.trim()] = r[i]!==undefined ? r[i] : ""); return o;
+      });
+      const vistos = new Set(historial.map(h=>h.fecha+"|"+h.evaluado+"|"+h.global));
+      let agregados = 0;
+      nuevos.forEach(n=>{ const k=n.fecha+"|"+n.evaluado+"|"+n.global; if(!vistos.has(k)){ historial.push(n); vistos.add(k); agregados++; } });
+      renderHistorial();
+      alert(agregados ? `Historial cargado: ${agregados} evaluaciones.` : "Ese archivo ya estaba cargado. No se duplicó nada.");
+    }catch(err){
+      alert("No pude leer ese archivo. Tiene que ser un CSV descargado desde esta misma herramienta.");
+    }
+    e.target.value = "";
+  };
+  rd.readAsText(f, "utf-8");
+});
+
+function parseCsv(txt){
+  const filas=[]; let fila=[], campo="", dentro=false;
+  for(let i=0;i<txt.length;i++){
+    const c=txt[i];
+    if(dentro){
+      if(c==='"'){ if(txt[i+1]==='"'){ campo+='"'; i++; } else dentro=false; }
+      else campo+=c;
+    }else{
+      if(c==='"') dentro=true;
+      else if(c===","){ fila.push(campo); campo=""; }
+      else if(c==="\n"){ fila.push(campo); filas.push(fila); fila=[]; campo=""; }
+      else if(c!=="\r") campo+=c;
+    }
+  }
+  if(campo!=="" || fila.length){ fila.push(campo); filas.push(fila); }
+  return filas;
+}
+
+/* ==================== NAVEGACIÓN ==================== */
+$("#btnAtras").addEventListener("click", ()=>{ if(paso>0){ paso--; render(); } });
+$("#btnAdelante").addEventListener("click", ()=>{
+  if(paso===PASOS.length){ guardar(); return; }
+  if(paso<PASOS.length){ paso++; render(); }
+});
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+render();
+</script>
+</body>
+</html>
